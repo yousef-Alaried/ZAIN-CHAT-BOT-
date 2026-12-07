@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zain JO — AI Customer Support</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal-deep:   #0d2b2e;
+      --teal-mid:    #0e4a52;
+      --teal-bright: #1ab8b8;
+      --teal-glow:   #00d4d4;
+      --purple-deep: #1a0a2e;
+      --purple-mid:  #4a1a6e;
+      --purple-glow: #a855f7;
+      --pink-accent: #d946a8;
+      --pearl:       #c8e6ea;
+      --pearl-dim:   rgba(200,230,234,0.15);
+      --white:       #ffffff;
+      --white-60:    rgba(255,255,255,0.6);
+      --white-30:    rgba(255,255,255,0.3);
+      --white-10:    rgba(255,255,255,0.1);
+      --white-05:    rgba(255,255,255,0.05);
+      --border:      rgba(255,255,255,0.12);
+      --border-teal: rgba(26,184,184,0.25);
+      --font-main:  'Outfit', 'Noto Sans Arabic', sans-serif;
+      --r-xl: 24px;
+      --r-lg: 16px;
+      --r-md: 10px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #080d12;
+      overflow: hidden;
+    }
+
+    /* ─── Layered gradient background ─── */
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 100% 80% at 0% 0%,   #0e4a52 0%, transparent 55%),
+        radial-gradient(ellipse 70%  60% at 100% 0%,  #2d0a4e 0%, transparent 50%),
+        radial-gradient(ellipse 80%  70% at 50% 100%, #1a0a2e 0%, transparent 60%),
+        radial-gradient(ellipse 50%  40% at 80% 60%,  #6d1a9e22 0%, transparent 55%),
+        #080d12;
+      animation: bgShift 20s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift {
+      0%   { filter: hue-rotate(0deg) brightness(1); }
+      50%  { filter: hue-rotate(15deg) brightness(1.06); }
+      100% { filter: hue-rotate(-10deg) brightness(0.95); }
+    }
+
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      animation: blobFloat 22s ease-in-out infinite;
+    }
+    .blob-1 { width:500px;height:400px; background:rgba(26,184,184,0.09); top:-100px;left:-80px; animation-delay:0s; }
+    .blob-2 { width:360px;height:360px; background:rgba(168,85,247,0.1);  top:20%;right:-60px; animation-delay:-8s; }
+    .blob-3 { width:300px;height:260px; background:rgba(217,70,168,0.07); bottom:0;left:30%;   animation-delay:-15s;}
+    @keyframes blobFloat {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%     { transform: translate(40px,-30px) scale(1.06); }
+      66%     { transform: translate(-25px,20px) scale(0.94); }
+    }
+
+    .deco-gear {
+      position: fixed;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.06);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .deco-gear::before, .deco-gear::after {
+      content: '';
+      position: absolute;
+      border-radius: inherit;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .dg-1 { width:160px;height:160px; top:8%;  left:5%;   animation: spinSlow 40s linear infinite; }
+    .dg-2 { width:90px; height:90px;  bottom:15%;right:8%; animation: spinSlow 28s linear infinite reverse; }
+    .dg-3 { width:55px; height:55px;  top:60%; left:3%;   animation: spinSlow 18s linear infinite; }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+    /* ─── App shell ─── */
+    #app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 840px;
+      height: 91vh;
+      max-height: 920px;
+      background: rgba(8,18,26,0.75);
+      backdrop-filter: blur(28px) saturate(1.6);
+      -webkit-backdrop-filter: blur(28px) saturate(1.6);
+      border-radius: 28px;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 0 0 1px rgba(26,184,184,0.1),
+        0 40px 100px rgba(0,0,0,0.7),
+        0 0 80px rgba(26,184,184,0.05) inset;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: appIn 0.7s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes appIn {
+      from { opacity:0; transform:translateY(50px) scale(0.96); }
+      to   { opacity:1; transform:translateY(0) scale(1); }
+    }
+
+    /* ─── Header ─── */
+    #hdr {
+      flex-shrink: 0;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(26,184,184,0.12) 0%, rgba(168,85,247,0.06) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    #hdr::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--teal-bright) 40%, var(--purple-glow) 70%, transparent 100%);
+      opacity: 0.4;
+    }
+    #hdr::after {
+      content: '';
+      position: absolute;
+      right: -30px; top: -30px;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, rgba(26,184,184,0.08), transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .logo-ring { position: relative; flex-shrink: 0; }
+    .logo {
+      width: 50px; height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, var(--teal-mid) 0%, var(--teal-deep) 100%);
+      border: 1px solid rgba(26,184,184,0.35);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 24px rgba(26,184,184,0.35), 0 0 0 1px rgba(255,255,255,0.06) inset;
+      position: relative; overflow: hidden;
+    }
+    .logo-swirl { width: 32px; height: 32px; position: relative; }
+    .logo-swirl::before, .logo-swirl::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 3px solid transparent;
+    }
+    .logo-swirl::before {
+      border-top-color: var(--pearl);
+      border-right-color: rgba(200,230,234,0.5);
+      animation: swirlSpin 3s linear infinite;
+    }
+    .logo-swirl::after {
+      inset: 6px;
+      border-top-color: rgba(200,230,234,0.6);
+      animation: swirlSpin 2s linear infinite reverse;
+    }
+    @keyframes swirlSpin { to { transform: rotate(360deg); } }
+
+    .halo {
+      position: absolute; inset: -5px;
+      border-radius: 21px;
+      border: 1px solid rgba(26,184,184,0.2);
+      animation: haloPulse 3s ease-out infinite;
+    }
+    @keyframes haloPulse {
+      0%   { transform:scale(1);   opacity:0.7; }
+      100% { transform:scale(1.3); opacity:0; }
+    }
+
+    .hdr-text { flex: 1; }
+    .hdr-text h1 { font-size: 16.5px; font-weight: 700; color: var(--white); letter-spacing: 0.01em; }
+    .hdr-text p  { font-size: 11.5px; color: var(--white-60); margin-top: 3px; letter-spacing: 0.04em; }
+
+    .hdr-right { display:flex; align-items:center; gap:10px; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--white-05);
+      border: 1px solid var(--border);
+      border-radius: 30px; padding: 5px 13px;
+      backdrop-filter: blur(8px);
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: rgba(250,204,21,0.9);
+      box-shadow: 0 0 8px rgba(250,204,21,0.6);
+      transition: background 0.4s, box-shadow 0.4s; flex-shrink: 0;
+    }
+    .dot.on  { background:#22d3a0; box-shadow:0 0 8px rgba(34,211,160,0.7); }
+    .dot.off { background:#f87171; box-shadow:0 0 8px rgba(248,113,113,0.7); }
+    .dot-lbl { font-size:11px; color:var(--white-60); font-weight:500; }
+
+    #lang-btn {
+      background: var(--white-05);
+      border: 1px solid var(--border);
+      color: var(--white);
+      border-radius: 30px; padding: 6px 18px;
+      cursor: pointer; font-size: 12px;
+      font-family: var(--font-main); font-weight: 600;
+      letter-spacing: 0.04em; transition: all 0.22s;
+      backdrop-filter: blur(8px);
+    }
+    #lang-btn:hover { background: rgba(26,184,184,0.18); border-color: rgba(26,184,184,0.45); }
+
+    /* ─── Admin Panel (hidden behind password) ─── */
+    #admin-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(4,8,14,0.97);
+      backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px;
+      transition: opacity 0.4s;
+    }
+    #admin-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .admin-card {
+      background: rgba(14,30,40,0.9);
+      border: 1px solid rgba(26,184,184,0.25);
+      border-radius: 20px; padding: 36px 40px;
+      width: 340px; text-align: center;
+      box-shadow: 0 0 60px rgba(26,184,184,0.1);
+    }
+    .admin-card h2 { color: var(--white); font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .admin-card p { color: var(--white-60); font-size: 12px; margin-bottom: 22px; }
+    .admin-inp {
+      width: 100%; padding: 10px 14px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: var(--white); font-size: 14px; font-family: var(--font-main);
+      outline: none; margin-bottom: 14px; transition: border-color 0.2s;
+    }
+    .admin-inp:focus { border-color: rgba(26,184,184,0.55); }
+    .admin-btn {
+      width: 100%; padding: 11px;
+      background: linear-gradient(135deg, #0e7a7a, #1ab8b8);
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 14px; font-weight: 700;
+      font-family: var(--font-main); cursor: pointer;
+      transition: all 0.22s;
+    }
+    .admin-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .admin-err { color: #f87171; font-size: 12px; margin-top: 8px; display: none; }
+
+    /* ─── Admin bar (gear icon reveals) ─── */
+    #settings-toggle {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: var(--white-05);
+      border: 1px solid var(--border);
+      color: var(--white-60);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.22s; flex-shrink: 0;
+    }
+    #settings-toggle:hover {
+      background: rgba(26,184,184,0.18);
+      border-color: rgba(26,184,184,0.4); color: var(--teal-bright);
+    }
+    #settings-toggle.active {
+      background: rgba(26,184,184,0.2);
+      border-color: rgba(26,184,184,0.5); color: var(--teal-bright);
+    }
+    #settings-toggle svg { width: 16px; height: 16px; fill: currentColor; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+    #settings-toggle.active svg { transform: rotate(90deg); }
+
+    /* ─── Control bar (admin only) ─── */
+    #ctrl-bar {
+      flex-shrink: 0;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 20px; border-bottom: 0px solid var(--border);
+      background: rgba(0,0,0,0.28);
+      flex-wrap: wrap;
+      max-height: 0; overflow: hidden; opacity: 0;
+      transition:
+        max-height 0.4s cubic-bezier(0.16,1,0.3,1),
+        opacity    0.3s ease, padding 0.3s ease,
+        border-bottom-width 0.3s ease;
+    }
+    #ctrl-bar.open { max-height: 80px; opacity: 1; padding: 10px 20px; border-bottom-width: 1px; }
+
+    #status-badge {
+      font-size: 11px; padding:4px 12px; border-radius:30px;
+      font-weight:600; white-space:nowrap; letter-spacing:0.03em; transition: all 0.3s;
+    }
+    .badge-ok   { background:rgba(34,211,160,0.12); color:#34d399; border:1px solid rgba(34,211,160,0.2); }
+    .badge-off  { background:rgba(248,113,113,0.12); color:#f87171; border:1px solid rgba(248,113,113,0.2); }
+    .badge-wait { background:rgba(250,204,21,0.1);  color:#fbbf24; border:1px solid rgba(250,204,21,0.2); }
+
+    .cbtn {
+      display:flex; align-items:center; gap:6px;
+      font-size:12px; padding:6px 14px; border-radius:9px;
+      cursor:pointer; font-family:var(--font-main); font-weight:600;
+      white-space:nowrap; transition: all 0.2s;
+    }
+    #upload-btn {
+      background:rgba(26,184,184,0.12); color:#5ee4e4;
+      border:1px solid rgba(26,184,184,0.25);
+    }
+    #upload-btn:hover {
+      background:rgba(26,184,184,0.25); border-color:rgba(26,184,184,0.5);
+      color:#fff; transform:translateY(-1px); box-shadow:0 4px 16px rgba(26,184,184,0.2);
+    }
+    #rebuild-btn {
+      background: var(--white-05); color: var(--white-60); border: 1px solid var(--border);
+    }
+    #rebuild-btn:hover {
+      background: rgba(168,85,247,0.14); border-color: rgba(168,85,247,0.35);
+      color: #fff; transform: translateY(-1px);
+    }
+    #file-input { display:none; }
+    .srv-wrap { display:flex; align-items:center; gap:7px; margin-left:auto; }
+    .srv-wrap label { font-size:11px; color:var(--white-60); white-space:nowrap; }
+    #server-url {
+      font-size:11px; padding:5px 10px;
+      border:1px solid var(--border); border-radius:8px; width:190px;
+      font-family:monospace; background:rgba(0,0,0,0.3);
+      color:rgba(255,255,255,0.7); outline:none; transition:border-color 0.2s;
+    }
+    #server-url:focus { border-color:rgba(26,184,184,0.5); }
+
+    /* ─── Topic chips shown in header sub ─── */
+    #topic-chips {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      margin-top: 5px;
+    }
+    .topic-chip {
+      background: rgba(26,184,184,0.1);
+      border: 1px solid rgba(26,184,184,0.2);
+      border-radius: 20px; padding: 2px 10px;
+      font-size: 10px; color: rgba(100,220,220,0.85);
+      font-weight: 500;
+    }
+
+    /* ─── Messages ─── */
+    #msgs {
+      flex:1; overflow-y:auto; padding:20px;
+      display:flex; flex-direction:column; gap:14px;
+      scroll-behavior:smooth;
+    }
+    #msgs::-webkit-scrollbar { width:4px; }
+    #msgs::-webkit-scrollbar-thumb { background: rgba(26,184,184,0.25); border-radius:4px; }
+    #msgs::-webkit-scrollbar-thumb:hover { background:rgba(26,184,184,0.45); }
+
+    .row {
+      display:flex; gap:10px; align-items:flex-end;
+      animation: msgIn 0.38s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes msgIn {
+      from { opacity:0; transform:translateY(14px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .row.user { flex-direction:row-reverse; }
+
+    .av {
+      width:34px; height:34px; border-radius:12px;
+      flex-shrink:0; display:flex; align-items:center; justify-content:center;
+      font-size:11px; font-weight:800; letter-spacing:-0.02em;
+    }
+    .row.bot .av {
+      background: linear-gradient(145deg, #0e4a52, #1ab8b8);
+      color:#fff; box-shadow: 0 2px 14px rgba(26,184,184,0.4);
+      position:relative;
+    }
+    .row.bot .av::after {
+      content:''; position:absolute; inset:-3px; border-radius:15px;
+      border:1px solid rgba(26,184,184,0.25);
+    }
+    .row.user .av {
+      background: linear-gradient(145deg, #2d0a4e, #4a1a6e);
+      color:rgba(255,255,255,0.7); border:1px solid rgba(168,85,247,0.25);
+    }
+
+    .msg-wrap { display:flex; flex-direction:column; max-width:76%; gap:4px; }
+    .row.user .msg-wrap { align-items:flex-end; }
+
+    .bubble {
+      padding:12px 17px; border-radius:18px;
+      font-size:13.5px; line-height:1.7;
+      word-break:break-word; white-space:pre-wrap;
+    }
+    .row.bot .bubble {
+      background: rgba(255,255,255,0.05);
+      color: rgba(255,255,255,0.88);
+      border: 1px solid var(--border);
+      border-bottom-left-radius:5px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 2px 20px rgba(0,0,0,0.2);
+    }
+    .row.user .bubble {
+      background: linear-gradient(135deg, #0e5a62 0%, #1ab8b8 100%);
+      color:#fff; border-bottom-right-radius:5px;
+      box-shadow: 0 4px 22px rgba(26,184,184,0.3);
+    }
+    .bubble[dir="rtl"] { text-align:right; font-family:'Noto Sans Arabic', sans-serif; }
+
+    .sources { display:flex; flex-wrap:wrap; gap:5px; }
+    .src-tag {
+      background:rgba(26,184,184,0.1); color:rgba(100,220,220,0.9);
+      border:1px solid rgba(26,184,184,0.2);
+      border-radius:5px; padding:2px 9px; font-size:10.5px; font-weight:500;
+    }
+    .msg-time { font-size:10px; color:rgba(255,255,255,0.22); padding:0 4px; }
+    .row.user .msg-time { text-align:right; }
+
+    /* Typing */
+    .dots { display:flex; gap:5px; align-items:center; padding:4px 0; }
+    .dots span {
+      width:6px;height:6px;border-radius:50%;
+      background:var(--teal-bright); animation:bop 1.3s infinite;
+    }
+    .dots span:nth-child(2){animation-delay:.2s;}
+    .dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes bop {
+      0%,80%,100%{transform:translateY(0);opacity:0.5;}
+      40%{transform:translateY(-8px);opacity:1;}
+    }
+
+    /* ─── Plans dropdown ─── */
+    #plans-wrap { position: relative; }
+    #plans-btn {
+      height: 46px; display: flex; align-items: center; gap: 8px;
+      padding: 0 18px; border-radius: 22px;
+      background: rgba(26,184,184,0.08);
+      border: 1px solid rgba(26,184,184,0.25);
+      color: rgba(100,220,220,0.85);
+      font-family: var(--font-main); font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: all 0.22s; letter-spacing: 0.02em;
+    }
+    #plans-btn:hover, #plans-btn.open {
+      background: rgba(26,184,184,0.18);
+      border-color: rgba(26,184,184,0.55);
+      color: #fff; box-shadow: 0 0 18px rgba(26,184,184,0.2);
+    }
+    #plans-btn svg { width: 14px; height: 14px; fill: currentColor; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); flex-shrink: 0; }
+    #plans-btn.open svg:last-child { transform: rotate(180deg); }
+
+    #plans-menu {
+      position: absolute; bottom: calc(100% + 10px); left: 0;
+      min-width: 210px;
+      background: rgba(8,18,28,0.95);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(26,184,184,0.2);
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 -8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(26,184,184,0.06);
+      opacity: 0; transform: translateY(10px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.16,1,0.3,1);
+      z-index: 100;
+    }
+    #plans-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: all; }
+    .pmenu-loading {
+  padding: 12px 16px;
+  color: rgba(255,255,255,0.4);
+  font-size: 13px;
+  text-align: center;
+}
+.pmenu-header {
+      padding: 10px 16px 7px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: rgba(26,184,184,0.55); border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .pmenu-item {
+      display: flex; align-items: center; gap: 11px;
+      padding: 11px 16px; cursor: pointer;
+      font-size: 13px; font-weight: 500;
+      color: rgba(255,255,255,0.75); font-family: var(--font-main);
+      transition: background 0.18s, color 0.18s;
+      border: none; background: transparent; width: 100%; text-align: left;
+    }
+    .pmenu-item:hover { background: rgba(26,184,184,0.1); color: #fff; }
+    .pmenu-item:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .pmenu-icon { font-size: 15px; width: 22px; text-align: center; flex-shrink: 0; }
+
+    /* ─── Input ─── */
+    #inp-row {
+      flex-shrink:0; display:flex; gap:10px; padding:14px 18px;
+      border-top:1px solid var(--border);
+      background:rgba(0,0,0,0.2); align-items:flex-end;
+    }
+    .inp-shell {
+      flex:1; display:flex; align-items:flex-end;
+      background:rgba(255,255,255,0.05);
+      border:1px solid var(--border); border-radius:22px;
+      padding:2px 8px 2px 16px;
+      transition:border-color 0.22s, box-shadow 0.22s;
+      backdrop-filter:blur(8px);
+    }
+    .inp-shell:focus-within {
+      border-color:rgba(26,184,184,0.5);
+      box-shadow:0 0 0 3px rgba(26,184,184,0.09);
+    }
+    #user-inp {
+      flex:1; border:none; background:transparent;
+      padding:10px 0; font-size:13.5px; resize:none;
+      font-family:var(--font-main); max-height:110px; overflow-y:auto;
+      color:var(--white); outline:none; line-height:1.5;
+    }
+    #user-inp::placeholder { color:rgba(255,255,255,0.28); }
+
+    #send-btn {
+      width:46px; height:46px; border-radius:50%;
+      background: linear-gradient(135deg, #0e7a7a, #1ab8b8);
+      border:none; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+      transition:all 0.22s; box-shadow:0 4px 18px rgba(26,184,184,0.4);
+    }
+    #send-btn:hover:not(:disabled) { transform:scale(1.1); box-shadow:0 8px 28px rgba(26,184,184,0.55); }
+    #send-btn:active:not(:disabled) { transform:scale(0.94); }
+    #send-btn:disabled { opacity:0.3; cursor:not-allowed; box-shadow:none; }
+    #send-btn svg { width:19px; height:19px; fill:#fff; }
+
+    /* ─── Welcome screen ─── */
+    #welcome {
+      position:absolute; inset:0; z-index:20;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:20px; padding:48px 40px; border-radius:28px;
+      background: rgba(6,12,18,0.88);
+      backdrop-filter:blur(20px);
+      transition:opacity 0.5s, transform 0.5s; overflow:hidden;
+    }
+    #welcome::before {
+      content:''; position:absolute; inset:0;
+      background:
+        radial-gradient(ellipse 70% 60% at 20% 20%, rgba(26,184,184,0.12), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(168,85,247,0.1), transparent 55%);
+      pointer-events:none;
+    }
+    #welcome.gone { opacity:0; transform:scale(0.96); pointer-events:none; }
+
+    .wlogo {
+      width:88px; height:88px; border-radius:28px;
+      background:linear-gradient(145deg, #0e4a52, #166a6a);
+      border:1px solid rgba(26,184,184,0.35);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow: 0 0 60px rgba(26,184,184,0.45), 0 0 0 1px rgba(255,255,255,0.07) inset;
+      position:relative; animation:wlogoPulse 3.5s ease-in-out infinite;
+    }
+    @keyframes wlogoPulse {
+      0%,100%{ box-shadow:0 0 50px rgba(26,184,184,0.4); }
+      50%    { box-shadow:0 0 90px rgba(26,184,184,0.7); }
+    }
+    .wlogo-inner { width:52px; height:52px; position:relative; }
+    .wlogo-inner::before, .wlogo-inner::after {
+      content:''; position:absolute; inset:0; border-radius:50%;
+      border:4px solid transparent;
+    }
+    .wlogo-inner::before {
+      border-top-color:var(--pearl); border-right-color:rgba(200,230,234,0.45);
+      animation:swirlSpin 2.5s linear infinite;
+    }
+    .wlogo-inner::after {
+      inset:10px; border-top-color:rgba(200,230,234,0.6);
+      border-left-color:rgba(200,230,234,0.3); animation:swirlSpin 1.8s linear infinite reverse;
+    }
+
+    .w-title { font-size:32px; font-weight:800; color:var(--white); letter-spacing:-0.03em; text-align:center; line-height:1.1; }
+    .w-title em { font-style:normal; background:linear-gradient(90deg, var(--teal-bright), var(--purple-glow)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .w-sub { font-size:14px; color:var(--white-60); text-align:center; max-width:360px; line-height:1.75; }
+    .w-pills { display:flex; flex-wrap:wrap; gap:9px; justify-content:center; }
+    .w-pill {
+      background:var(--white-05); border:1px solid var(--border);
+      border-radius:30px; padding:6px 16px;
+      font-size:12px; color:var(--white-60);
+      display:flex; align-items:center; gap:6px;
+    }
+    .w-pip { width:6px;height:6px;border-radius:50%; background:linear-gradient(135deg, var(--teal-bright), var(--purple-glow)); }
+    #go-btn {
+      background:linear-gradient(135deg, #0e7a7a 0%, #1ab8b8 50%, #7c3aed 100%);
+      border:none; color:#fff;
+      font-family:var(--font-main); font-size:15px; font-weight:700;
+      padding:14px 44px; border-radius:50px; cursor:pointer;
+      letter-spacing:0.04em; box-shadow:0 8px 32px rgba(26,184,184,0.35);
+      transition:all 0.22s; margin-top:8px; position:relative; overflow:hidden;
+    }
+    #go-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg, rgba(255,255,255,0.1), transparent); opacity:0; transition:opacity 0.2s; }
+    #go-btn:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(26,184,184,0.5); }
+    #go-btn:hover::before { opacity:1; }
+  </style>
+</head>
+<body>
+
+<!-- Background layers -->
+<div class="bg-canvas"></div>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+<div class="deco-gear dg-1"></div>
+<div class="deco-gear dg-2"></div>
+<div class="deco-gear dg-3"></div>
+
+<!-- ─── Admin Login Overlay ─── -->
+<div id="admin-overlay" class="hidden">
+  <div class="admin-card">
+    <h2>🔐 Admin Panel</h2>
+    <p>Enter the admin password to manage documents</p>
+    <input id="admin-pw" class="admin-inp" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')verifyAdmin()" />
+    <button class="admin-btn" onclick="verifyAdmin()">Unlock</button>
+    <div class="admin-err" id="admin-err">Incorrect password. Try again.</div>
+    <button onclick="closeAdmin()" style="margin-top:14px;background:none;border:none;color:var(--white-60);font-size:12px;cursor:pointer;font-family:var(--font-main);">✕ Cancel</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- Welcome -->
+  <div id="welcome">
+    <div class="wlogo"><div class="wlogo-inner"></div></div>
+    <div class="w-title">Zain JO <em>AI</em><br>Customer Support</div>
+    <div class="w-sub" id="w-sub">Ask me anything about Zain Jordan's plans, services, and offers — I'll answer instantly.</div>
+    <div class="w-pills">
+      <div class="w-pill"><div class="w-pip"></div> AI-Powered</div>
+      <div class="w-pill"><div class="w-pip"></div> Arabic & English</div>
+      <div class="w-pill"><div class="w-pip"></div> Always Accurate</div>
+      <div class="w-pill"><div class="w-pip"></div> 24/7 Support</div>
+    </div>
+    <button id="go-btn" onclick="dismissWelcome()">Start Chatting →</button>
+  </div>
+
+  <!-- Header -->
+  <div id="hdr">
+    <div class="logo-ring">
+      <div class="logo"><div class="logo-swirl"></div></div>
+      <div class="halo"></div>
+    </div>
+    <div class="hdr-text">
+      <h1 id="hdr-title">Zain JO — Customer Support</h1>
+      <p id="hdr-sub">AI-powered · Ask about our plans, offers & services</p>
+    </div>
+    <div class="hdr-right">
+      <div class="status-pill">
+        <div class="dot" id="online-dot"></div>
+        <span class="dot-lbl" id="online-txt">Connecting…</span>
+      </div>
+      <button id="lang-btn" onclick="toggleLang()">عربي</button>
+      <!-- Gear: only shows admin panel after triple-click (hidden feature) -->
+      <button id="settings-toggle" onclick="adminClick()" title="Settings" style="opacity:0.3">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54a7.02 7.02 0 0 0-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54a7.02 7.02 0 0 0 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Admin Control bar (hidden by default) -->
+  <div id="ctrl-bar">
+    <span id="status-badge" class="badge-wait">Checking…</span>
+    <button id="upload-btn" class="cbtn" onclick="document.getElementById('file-input').click()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></svg>
+      <span id="ulbl">Upload Docs</span>
+    </button>
+    <input id="file-input" type="file" multiple accept=".docx,.pdf,.txt" onchange="uploadFiles(this.files)" />
+    <button id="rebuild-btn" class="cbtn" onclick="rebuildIndex()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      <span id="rblbl">Rebuild Index</span>
+    </button>
+    <div class="srv-wrap">
+      <label for="server-url" id="url-label">Server:</label>
+      <input id="server-url" type="text" value="http://localhost:8000" onchange="checkStatus()" />
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div id="msgs"></div>
+
+  <!-- Input + Quick Questions button -->
+  <div id="inp-row">
+    <div id="plans-wrap">
+      <button id="plans-btn" onclick="togglePlans()">
+        <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+        <span id="plans-label">Quick Questions</span>
+        <svg viewBox="0 0 24 24" style="margin-left:2px"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <div id="plans-menu">
+        <div class="pmenu-header" id="pmenu-hdr">Quick Questions</div>
+        <div id="pmenu-items">
+          <!-- populated dynamically by loadPlanMenu() -->
+          <div class="pmenu-loading">Loading plans…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inp-shell">
+      <textarea id="user-inp" rows="1" placeholder="Ask about Zain JO plans and services…"
+        onkeydown="onKey(event)"
+        oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'"></textarea>
+    </div>
+    <button id="send-btn" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+let lang = 'en', loading = false;
+let adminUnlocked = false;
+let adminClickCount = 0, adminClickTimer = null;
+let sessionId = 'sess_' + Math.random().toString(36).slice(2);
+
+// ── Admin password (change this) ──
+const ADMIN_PASSWORD = 'zain2024admin';
+
+/* ════════════════════════════════════════
+   ADMIN GATE
+════════════════════════════════════════ */
+function adminClick() {
+  // Require 3 rapid clicks to reveal the admin login
+  adminClickCount++;
+  clearTimeout(adminClickTimer);
+  adminClickTimer = setTimeout(() => { adminClickCount = 0; }, 600);
+  if (adminClickCount >= 3) {
+    adminClickCount = 0;
+    if (adminUnlocked) {
+      toggleSettings();
+    } else {
+      document.getElementById('admin-overlay').classList.remove('hidden');
+      document.getElementById('admin-pw').value = '';
+      document.getElementById('admin-err').style.display = 'none';
+      setTimeout(() => document.getElementById('admin-pw').focus(), 100);
+    }
+  }
+}
+
+function verifyAdmin() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === ADMIN_PASSWORD) {
+    adminUnlocked = true;
+    document.getElementById('admin-overlay').classList.add('hidden');
+    // Show gear properly
+    const gear = document.getElementById('settings-toggle');
+    gear.style.opacity = '1';
+    gear.classList.add('active');
+    // Open the control bar
+    document.getElementById('ctrl-bar').classList.add('open');
+    checkStatus();
+  } else {
+    document.getElementById('admin-err').style.display = 'block';
+    document.getElementById('admin-pw').value = '';
+    document.getElementById('admin-pw').focus();
+  }
+}
+
+function closeAdmin() {
+  document.getElementById('admin-overlay').classList.add('hidden');
+}
+
+function toggleSettings() {
+  if (!adminUnlocked) return;
+  const bar = document.getElementById('ctrl-bar');
+  const btn = document.getElementById('settings-toggle');
+  const isOpen = bar.classList.toggle('open');
+  btn.classList.toggle('active', isOpen);
+}
+
+/* ════════════════════════════════════════
+   SERVER / STATUS
+════════════════════════════════════════ */
+function serverUrl() { return document.getElementById('server-url').value.replace(/\/$/, ''); }
+
+async function checkStatus() {
+  const badge = document.getElementById('status-badge');
+  const dot   = document.getElementById('online-dot');
+  const txt   = document.getElementById('online-txt');
+  if (badge) { badge.textContent = lang === 'en' ? 'Checking…' : 'جاري الفحص…'; badge.className = 'badge-wait'; }
+  try {
+    const res  = await fetch(serverUrl() + '/status', { signal: AbortSignal.timeout(4000) });
+    if (_plansList.length === 0) loadPlanMenu();   // populate menu if not yet loaded
+    const data = await res.json();
+    if (data.vector_store_ready) {
+      if (badge) { badge.textContent = lang === 'en' ? `✓ Ready — ${data.indexed_files.length} file(s)` : `✓ جاهز — ${data.indexed_files.length} ملف`; badge.className = 'badge-ok'; }
+      dot.className = 'dot on';
+      txt.textContent = lang === 'en' ? 'Online' : 'متصل';
+      // Auto-detect topics from indexed files
+      updateTopicsFromFiles(data.indexed_files || []);
+    } else {
+      if (badge) { badge.textContent = lang === 'en' ? '⚠ No docs indexed' : '⚠ لا توجد وثائق'; badge.className = 'badge-wait'; }
+      dot.className = 'dot';
+      txt.textContent = lang === 'en' ? 'Ready' : 'جاهز';
+    }
+  } catch {
+    dot.className = 'dot off';
+    txt.textContent = lang === 'en' ? 'Offline' : 'غير متصل';
+    if (badge) { badge.textContent = lang === 'en' ? '✗ Server offline' : '✗ الخادم غير متصل'; badge.className = 'badge-off'; }
+  }
+}
+
+/* ════════════════════════════════════════
+   AUTO TOPIC DETECTION
+   Reads file names from the admin-uploaded docs
+   and infers topics to show in the header + welcome
+════════════════════════════════════════ */
+let knownTopics = [];
+
+function updateTopicsFromFiles(files) {
+  // Extract readable topic names from file names
+  const topics = files.map(f => {
+    const name = f.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+    // Convert snake_case / kebab-case / CamelCase to readable
+    return name.replace(/[_\-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+  }).filter(Boolean);
+
+  knownTopics = topics;
+
+  // Update the sub-title with detected topics
+  if (topics.length > 0) {
+    const preview = topics.slice(0, 4).join(' · ');
+    document.getElementById('hdr-sub').textContent =
+      lang === 'en'
+        ? `Ask about: ${preview}${topics.length > 4 ? ' & more' : ''}`
+        : `اسأل عن: ${preview}${topics.length > 4 ? ' والمزيد' : ''}`;
+  }
+}
+
+/* ════════════════════════════════════════
+   UPLOAD / REBUILD (admin only)
+════════════════════════════════════════ */
+async function uploadFiles(files) {
+  if (!files.length) return;
+  const badge = document.getElementById('status-badge');
+  badge.textContent = lang === 'en' ? '⏳ Uploading…' : '⏳ جاري الرفع…';
+  badge.className = 'badge-wait';
+  const form = new FormData();
+  for (const f of files) form.append('files', f);
+  try {
+    const res  = await fetch(serverUrl() + '/upload', { method: 'POST', body: form });
+    const data = await res.json();
+    addMsg(
+      res.ok
+        ? (lang === 'en' ? '✅ Documents indexed:\n' : '✅ مُفهرس:\n') + data.indexed_files.join('\n')
+        : '❌ ' + (data.detail || 'Upload failed'),
+      'bot'
+    );
+  } catch (e) { addMsg('❌ Upload error: ' + e.message, 'bot'); }
+  await checkStatus();
+  document.getElementById('file-input').value = '';
+}
+
+async function rebuildIndex() {
+  const badge = document.getElementById('status-badge');
+  badge.textContent = lang === 'en' ? '⏳ Rebuilding…' : '⏳ جاري إعادة البناء…';
+  badge.className = 'badge-wait';
+  try {
+    const res  = await fetch(serverUrl() + '/rebuild', { method: 'POST' });
+    const data = await res.json();
+    addMsg(
+      res.ok
+        ? (lang === 'en' ? '✅ Index rebuilt.' : '✅ تمت إعادة البناء.')
+        : '❌ ' + (data.detail || 'Failed'),
+      'bot'
+    );
+  } catch (e) { addMsg('❌ ' + e.message, 'bot'); }
+  await checkStatus();
+}
+
+/* ════════════════════════════════════════
+   MESSAGING
+════════════════════════════════════════ */
+function nowTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+function addMsg(text, role, sources) {
+  const area = document.getElementById('msgs');
+  const row  = document.createElement('div');
+  row.className = 'row ' + role;
+
+  const av = document.createElement('div');
+  av.className = 'av';
+  av.textContent = role === 'bot' ? 'Z' : 'U';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap';
+
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = text;
+  if (lang === 'ar') bub.dir = 'rtl';
+  wrap.appendChild(bub);
+
+  if (sources && sources.length) {
+    const sd = document.createElement('div');
+    sd.className = 'sources';
+    sources.forEach(s => {
+      const t = document.createElement('span');
+      t.className = 'src-tag';
+      t.textContent = '📄 ' + s.split(/[\\/]/).pop();
+      sd.appendChild(t);
+    });
+    wrap.appendChild(sd);
+  }
+
+  const ts = document.createElement('div');
+  ts.className = 'msg-time';
+  ts.textContent = nowTime();
+  wrap.appendChild(ts);
+
+  row.appendChild(av);
+  row.appendChild(wrap);
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('msgs');
+  const row  = document.createElement('div');
+  row.className = 'row bot'; row.id = 'typing-row';
+  const av = document.createElement('div');
+  av.className = 'av'; av.textContent = 'Z';
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.innerHTML = '<div class="dots"><span></span><span></span><span></span></div>';
+  row.appendChild(av); row.appendChild(bub);
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+function removeTyping() { const el = document.getElementById('typing-row'); if (el) el.remove(); }
+
+async function sendMsg() {
+  if (loading) return;
+  const inp  = document.getElementById('user-inp');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = ''; inp.style.height = 'auto';
+  loading = true;
+  document.getElementById('send-btn').disabled = true;
+  addMsg(text, 'user');
+  showTyping();
+  try {
+    const res  = await fetch(serverUrl() + '/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, message: text })
+    });
+    const data = await res.json();
+    removeTyping();
+    if (res.ok) addMsg(data.answer, 'bot', data.sources);
+    else addMsg('❌ ' + (data.detail || 'Server error'), 'bot');
+  } catch (e) {
+    removeTyping();
+    addMsg(
+      lang === 'en'
+        ? '❌ Cannot reach server at ' + serverUrl()
+        : '❌ تعذّر الاتصال بالخادم على ' + serverUrl(),
+      'bot'
+    );
+  }
+  loading = false;
+  document.getElementById('send-btn').disabled = false;
+  inp.focus();
+}
+
+function onKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+
+/* ════════════════════════════════════════
+   QUICK MENU — dynamic, loaded from /plans/categories
+════════════════════════════════════════ */
+let _plansList = [];   // [{ name, icon, question }] fetched from server
+
+async function loadPlanMenu() {
+  const container = document.getElementById('pmenu-items');
+  if (!container) return;
+  try {
+    const base = serverUrl();   // uses the same serverUrl() helper as all other fetches
+    const res  = await fetch(base + '/plans/categories', { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (!data.ready || !data.plans.length) {
+      container.innerHTML = '<div class="pmenu-loading">No plans indexed yet.</div>';
+      return;
+    }
+
+    _plansList = data.plans;
+    renderPlanMenu();
+  } catch (e) {
+    console.warn('Could not load plan categories:', e);
+    container.innerHTML = '<div class="pmenu-loading">Could not load plans.</div>';
+  }
+}
+
+function renderPlanMenu() {
+  const container = document.getElementById('pmenu-items');
+  if (!_plansList.length) return;
+
+  const isAr = lang === 'ar';
+  container.innerHTML = _plansList.map((p, i) => `
+    <button class="pmenu-item" onclick="quickMenu(${i})">
+      <span class="pmenu-icon">${p.icon}</span>
+      <span>${p.name}</span>
+    </button>
+  `).join('');
+}
+
+function quickMenu(index) {
+  closePlans();
+  const plan = _plansList[index];
+  if (!plan) return;
+  const isAr = lang === 'ar';
+  const msg  = isAr
+    ? 'أخبرني عن باقة ' + plan.name
+    : plan.question || 'Tell me about the ' + plan.name + ' plan';
+  document.getElementById('user-inp').value = msg;
+  sendMsg();
+}
+
+function togglePlans() {
+  const menu = document.getElementById('plans-menu');
+  const btn  = document.getElementById('plans-btn');
+  const isOpen = menu.classList.toggle('open');
+  btn.classList.toggle('open', isOpen);
+}
+
+function closePlans() {
+  document.getElementById('plans-menu').classList.remove('open');
+  document.getElementById('plans-btn').classList.remove('open');
+}
+
+// Close plans menu when clicking outside
+document.addEventListener('click', e => {
+  const wrap = document.getElementById('plans-wrap');
+  if (wrap && !wrap.contains(e.target)) closePlans();
+});
+
+/* ════════════════════════════════════════
+   LANG TOGGLE
+════════════════════════════════════════ */
+function toggleLang() {
+  lang = lang === 'en' ? 'ar' : 'en';
+  const isAr = lang === 'ar';
+  document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+
+  document.getElementById('lang-btn').textContent    = isAr ? 'English' : 'عربي';
+  document.getElementById('hdr-title').textContent   = isAr ? 'زين الأردن — دعم العملاء' : 'Zain JO — Customer Support';
+  document.getElementById('hdr-sub').textContent     = isAr ? 'اسأل عن باقاتنا وخدماتنا وعروضنا' : 'AI-powered · Ask about our plans, offers & services';
+  document.getElementById('user-inp').placeholder    = isAr ? 'اسأل عن باقات وخدمات زين الأردن…' : 'Ask about Zain JO plans and services…';
+  document.getElementById('plans-label').textContent = isAr ? 'أسئلة سريعة' : 'Quick Questions';
+  document.getElementById('pmenu-hdr').textContent   = isAr ? 'أسئلة سريعة' : 'Quick Questions';
+  document.getElementById('w-sub').textContent       = isAr ? 'اسألني أي شيء عن باقات زين الأردن وخدماتها وعروضها — سأجيبك فوراً.' : 'Ask me anything about Zain Jordan\'s plans, services, and offers — I\'ll answer instantly.';
+  document.getElementById('go-btn').textContent      = isAr ? 'ابدأ المحادثة ←' : 'Start Chatting →';
+  if (adminUnlocked) {
+    document.getElementById('url-label').textContent  = isAr ? 'الخادم:' : 'Server:';
+    document.getElementById('ulbl').textContent       = isAr ? 'رفع وثائق' : 'Upload Docs';
+    document.getElementById('rblbl').textContent      = isAr ? 'إعادة الفهرسة' : 'Rebuild Index';
+  }
+
+  // Re-render dynamic plan menu (plan names stay the same; question text switches language)
+  renderPlanMenu();
+
+  sessionId = 'sess_' + Math.random().toString(36).slice(2);
+  document.getElementById('msgs').innerHTML = '';
+  checkStatus();
+  loadPlanMenu();
+  greet();
+}
+
+/* ════════════════════════════════════════
+   WELCOME / GREET
+════════════════════════════════════════ */
+function dismissWelcome() {
+  const w = document.getElementById('welcome');
+  w.classList.add('gone');
+  setTimeout(() => { w.style.display = 'none'; }, 500);
+}
+
+function greet() {
+  const topicLine = knownTopics.length > 0
+    ? (lang === 'en'
+        ? `\n\nI can help you with: ${knownTopics.slice(0, 5).join(', ')}${knownTopics.length > 5 ? ', and more.' : '.'}`
+        : `\n\nيمكنني مساعدتك في: ${knownTopics.slice(0, 5).join('، ')}${knownTopics.length > 5 ? '، والمزيد.' : '.'}`)
+    : '';
+
+  addMsg(
+    lang === 'en'
+      ? `Hello! 👋 Welcome to Zain JO Customer Support.\n\nI'm your AI assistant — ask me anything about Zain Jordan's plans, services, pricing, and special offers.${topicLine}\n\nUse the "Quick Questions" menu below, or just type your question!`
+      : `أهلاً وسهلاً! 👋 مرحباً بك في دعم عملاء زين الأردن.\n\nأنا مساعدك الذكي — اسألني أي شيء عن باقات زين الأردن وخدماتها وأسعارها وعروضها الخاصة.${topicLine}\n\nاستخدم قائمة "أسئلة سريعة" أدناه أو اكتب سؤالك مباشرة!`,
+    'bot'
+  );
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+greet();
+checkStatus().then(() => loadPlanMenu());   // load menu after server confirmed reachable
+setInterval(checkStatus, 30000);
+</script>
+</body>
+</html>

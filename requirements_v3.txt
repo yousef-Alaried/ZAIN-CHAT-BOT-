@@ -1,0 +1,48 @@
+# Zain JO RAG Server v3 — Windows + RTX 3060
+# ─────────────────────────────────────────────
+# faiss-gpu does NOT exist on PyPI for Windows.
+# Use faiss-cpu (bottleneck is BGE-M3 encode on GPU, not FAISS search).
+# GPU FAISS later → WSL2 + conda: conda install -c pytorch faiss-gpu cudatoolkit=12.1
+#
+# INSTALL ORDER:
+#
+#   Step 1 — PyTorch with CUDA (run FIRST, standalone):
+#     pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+#
+#   Step 2 — PaddlePaddle GPU:
+#     pip install paddlepaddle-gpu -i https://www.paddlepaddle.org.cn/packages/stable/cu123/
+#
+#   Step 3 — Everything else:
+#     pip install -r requirements_v3.txt
+
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.0.0
+
+langchain>=0.2.0
+langchain-openai>=0.1.0
+langchain-community>=0.2.0
+langchain-core>=0.2.0
+langchain-text-splitters>=0.2.0
+
+# CPU FAISS on Windows — BGE-M3 + reranker still run on your RTX 3060
+faiss-cpu>=1.8.0
+
+sentence-transformers>=3.0.0
+transformers>=4.40.0
+accelerate>=0.30.0
+
+rank-bm25>=0.2.2
+
+docx2txt>=0.8
+pypdf>=4.0.0
+python-multipart>=0.0.9
+
+pdfplumber>=0.11.0
+pymupdf>=1.24.0
+
+paddleocr>=2.7.3
+
+numpy>=1.26.0
+python-dotenv>=1.0.0
+openai>=1.30.0
